@@ -93,7 +93,7 @@ A non-admin must receive a forbidden response from admin APIs; an unauthenticate
 
 ## 3. Add real video sources
 
-No video IDs or private media sources are bundled. Add only media you own or are licensed to use.
+The seed script includes the eight supplied IDs and inserts them as published rows when you run it, using neutral bilingual placeholder titles and descriptions. They are not represented as verified sources: confirm public availability and embed permission before promoting them as working lessons. Add only media you own or are licensed to use.
 
 1. Sign in as the confirmed admin and open **`/admin` → Content type → Video lessons**.
 2. Enter the required English title/description and Arabic title/description, category, duration, and optional course UUID.
@@ -105,13 +105,23 @@ No video IDs or private media sources are bundled. Add only media you own or are
 
 **Private media limitation:** in keeping with the free, registration-optional policy, all published lessons—including private-hosted lesson records—are available without signing in. That means a published private playback URL is returned to visitors and can be inspected in browser tools; treat it as public, not as a credential. Use media you are willing to make openly accessible and configure provider-side origin/privacy controls where available. The app validates the hostname but does not implement a server-side provider API or mint/refresh expiring playback tokens. Do not store provider API credentials in lesson fields or browser variables. If your provider requires authenticated, per-view signed URLs, those are not supported until a server-side signing endpoint is built and tested.
 
+### Manual Android, video, and outbound-link checks
+
+Run these only after a Preview deployment is using the real Supabase project and the seed query confirms eight published rows:
+
+1. On an Android phone, open the HTTPS Preview URL in Chrome while signed out (or in an Incognito tab). Open `/videos`; confirm the eight cards appear without registration.
+2. Open each video card, wait for the player to initialize, tap Play, and watch at least 15–30 seconds. Record the visible runtime result: **Verified and playable** appears only after the player emits `PLAYING`; **Embedding restricted** and **Unavailable** correspond to recognized YouTube error codes. If the player shows **Playback not verified**, do not treat the source as working; try **Open on YouTube** to distinguish a site embed issue from a source/device/network issue.
+3. For each video, test pause/resume, seek, fullscreen, portrait and landscape orientation, then repeat on mobile data if feasible. The IFrame API uses `playsinline=1`, but device/browser/provider behavior must be checked on the actual phone. Do not label Android support complete before this test.
+4. Switch the site between English and Arabic; verify text direction, filters, thumbnails and player actions in both. Confirm logged-out access in a fresh tab.
+5. Check the external links from the deployed site: `/exness` → official Exness link and optional referral link; footer/home/community links → `https://t.me/PlatinumFx113`. Confirm the landing page/account is the intended destination and the affiliate disclosure remains visible. Source-code URLs were inspected here, but their external redirects have not been network-tested from this workspace.
+
 ## 4. Deploy to Vercel
 
 1. Ensure the reviewed production code is on the Git branch you intend to deploy. Connect the GitHub repository in Vercel and import the project. A non-production branch normally creates a Preview deployment; use the repository's configured production branch for Production.
 2. Select the **Next.js** framework preset. Use the standard settings: install `npm ci`, build `npm run build`, and let Vercel detect the Next.js output directory. No custom output directory or service-role credential is needed.
 3. Add the environment variables above under Vercel Project Settings. Set at least `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_SITE_URL` for Production. Add the two video allowlist variables only when using extra private-video hosts. Apply Preview variables too if Preview deployments are used for Supabase auth testing.
 4. Deploy a Preview first. In Supabase URL Configuration, ensure that Preview's `/auth/callback` origin is explicitly allowed. Verify registration, email confirmation, sign-in, sign-out, recovery, dashboard redirect/access, and role-gated admin actions against that project.
-5. Add the production custom domain in Vercel and configure its DNS as Vercel instructs. Update `NEXT_PUBLIC_SITE_URL` to the canonical HTTPS domain and Supabase Site URL/allowed callback URLs to match it exactly; redeploy after environment changes.
+5. Add your domain under **Vercel → Project → Settings → Domains**. Enter the apex/root domain and, if desired, the `www` hostname. Vercel will show the exact DNS record type, name, and target required for this project; copy those values into your registrar/DNS host (do not guess or reuse another project's targets). Remove conflicting old A/CNAME records, wait for Vercel to show the domain as verified, then confirm HTTPS is active. Choose one canonical host (for example `https://academy.example.com`) and redirect the alternate host to it. Set `NEXT_PUBLIC_SITE_URL` to that exact canonical HTTPS origin with no trailing slash. In **Supabase → Authentication → URL Configuration**, set the Site URL to the canonical origin and allow exact callback URLs for `https://YOUR_CANONICAL_DOMAIN/auth/callback` and the Preview URL(s) you use. Redeploy after environment changes.
 6. Test the production domain and email links end to end. Confirm `/sitemap.xml` contains canonical URLs, only published learning content is public, anonymous visitors can open every published lesson, and an ordinary member cannot use admin APIs.
 
 There is no `vercel.json` requirement for this Next.js app. Vercel supplies `NODE_ENV` and deployment metadata automatically. Avoid putting secrets in `NEXT_PUBLIC_*`; the only Supabase value exposed to the browser is the publishable/anon key, protected by RLS.
@@ -125,7 +135,7 @@ npm ci
 npm run verify
 ```
 
-`npm run verify` runs TypeScript validation, unit tests, the production build, and a production-dependency audit. Current automated tests cover calculator math/validation and YouTube ID format; they do not simulate Supabase or video-provider services.
+`npm run verify` runs TypeScript validation, unit tests, the production build, and a production-dependency audit. Automated tests cover calculator math/validation, supported YouTube ID/URL extraction, all eight seed IDs, and source-level anonymous lesson-read policies. They do not connect to Supabase or play videos.
 
 After configuring real services, manually verify in a browser:
 
