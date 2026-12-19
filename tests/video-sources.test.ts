@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { isValidYoutubeVideoId, extractYoutubeVideoId, lessons } from '../src/lib/content.ts';
 
 test('YouTube embeds accept only standard 11-character video IDs', () => {
@@ -36,4 +37,7 @@ test('all eight supplied YouTube sources have the expected ID and neutral, bilin
     assert.ok(lesson.title_ar);
     assert.equal(lesson.category, 'general');
   }
+  const seedSql = readFileSync(new URL('../supabase/seed-video-library.sql', import.meta.url), 'utf8');
+  for (const id of ids) assert.ok(seedSql.includes(`'${id}'`), `database seed missing ${id}`);
+  assert.match(seedSql, /published\s*\n?\s*\)\s*select/i);
 });
