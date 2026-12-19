@@ -11,7 +11,7 @@ The application is configured to use Supabase Auth with cookie-backed sessions, 
 1. Create a Supabase organization/project in the region appropriate for your users. Save the database password in your password manager; it is not an application environment variable.
 2. In **Project Settings → API**, copy the Project URL and the publishable/anon client key. Only the client key belongs in `NEXT_PUBLIC_*`; RLS is the security boundary. Never put a `service_role` key in this app, a `NEXT_PUBLIC_*` variable, a browser bundle, or chat.
 3. In **SQL Editor**, open `supabase/schema.sql`, paste the complete file, and run it against the new project. The SQL creates the profile and content tables, auth-user profile trigger, explicit Data API grants, RLS policies, and the `is_admin()` helper. It is designed to be re-runnable; for an existing production database, take a backup and review changes before applying migrations.
-4. To insert the eight user-supplied YouTube links into the database as published free lessons, run `supabase/seed-video-library.sql` after the schema. It is idempotent and uses clearly marked neutral bilingual placeholders because video metadata and embed permissions could not be verified in this workspace. Admins can edit the titles/descriptions/categories later in `/admin`.
+4. To insert the eight user-supplied YouTube links into the database as published free lessons, run `supabase/seed-video-library.sql` after the schema. Re-running it is safe: it fills blank fields and republishes matching records without replacing nonblank admin-edited text or custom thumbnails. It uses clearly marked neutral bilingual placeholders because video metadata and embed permissions could not be verified in this workspace. Admins can edit the titles/descriptions/categories later in `/admin`.
 5. Confirm that RLS is enabled and policies exist for the application tables. The schema grants public/authenticated users only the table privileges needed for RLS-filtered reads; writes are restricted to authenticated users and administrator policies, except a user's own progress and saved-course rows. You can inspect the result in SQL Editor:
 
    ```sql
@@ -24,9 +24,23 @@ The application is configured to use Supabase Auth with cookie-backed sessions, 
    select tablename, policyname, roles, cmd
    from pg_policies where schemaname = 'public'
    order by tablename, policyname;
+
+   select title, title_ar, video_provider, video_id, category, published
+   from public.lessons
+   where video_id in ('Q9xxS2uED2g','1G1liP9JQdU','H7N6jnJfkRM','hQcU-5-Nyrw',
+                      'gnjiuWZ3xJE','aXMBPTVabi4','1Gfms_eUA_U','yFm8NnyFPh4')
+   order by position;
    ```
-6. In **Authentication → Providers**,  enable Email/password. Configure email confirmation and a production SMTP provider before launching publicly; the default email sender may be unsuitable or rate-limited for production.
-7. In **Authentication → URL Configuration**, set the production Site URL and add allowed redirect URLs for:
+   The last query should return all eight rows with `video_provider = 'youtube'` and `published = true`.
+6. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` (local) or the deployment environment (production), then restart/redeploy. Never use a service-role key. With these variables present, the app server uses the anon key for public published-lesson reads; the SQL grants `SELECT` to `anon`, while RLS exposes only rows where `published = true`.
+7. Verify anonymously in a private/incognito window, without signing in:
+   - Open `/videos`; published lessons should load from Supabase.
+   - Request `/api/library?type=lessons` with no cookies or Authorization header. Expect HTTP 200 and `configured: true`; check that all eight IDs are in the returned `items`.
+   - If the API returns HTTP 500, check Supabase URL/key, Data API availability, the `lessons` columns, grants, and the `Read published lessons` RLS policy. If it returns `configured: false`, the app server has not received the environment variables.
+
+   This verifies app-level anonymous access, not that YouTube itself allows each video. YouTube availability and embedding must still be tested by opening each card and starting playback; the player reports **Verified and playable** only after a `PLAYING` event, distinguishes known embedding/unavailable errors, and offers an Open on YouTube link.
+8. In **Authentication → Providers**, enable Email/password. Configure email confirmation and a production SMTP provider before launching publicly; the default email sender may be unsuitable or rate-limited for production.
+9. In **Authentication → URL Configuration**, set the production Site URL and add allowed redirect URLs for:
    - `http://localhost:3000/auth/callback` for local development;
    - `https://YOUR_PRODUCTION_DOMAIN/auth/callback`;
    - each Vercel Preview callback URL you actually use (or a narrowly scoped Supabase-supported wildcard for this project's Vercel preview domain).
