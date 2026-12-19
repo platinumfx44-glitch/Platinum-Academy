@@ -1,4 +1,5 @@
 export const videoCategories = [
+  { slug: 'general', en: 'General trading education', ar: 'تعليم تداول عام' },
   { slug: 'fundamentals', en: 'Trading fundamentals', ar: 'أساسيات التداول' },
   { slug: 'forex', en: 'Forex trading', ar: 'تداول الفوركس' },
   { slug: 'gold', en: 'Gold trading · XAU/USD', ar: 'تداول الذهب · XAU/USD' },

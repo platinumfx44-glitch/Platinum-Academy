@@ -18,7 +18,20 @@ export const lessons:LessonItem[] = [
  {id:'market-structure', title:'A map of market structure', category:'Market foundations', duration:'12:48', kind:'YouTube', description:'Learn to distinguish a trend from a range and use structure as context, never as certainty.', video:'', image:'photo-1611974789855-9c2a0a7236a3'},
  {id:'risk-first', title:'Risk comes before reward', category:'Risk management', duration:'09:32', kind:'YouTube', description:'A practical framework for defining risk before considering any potential outcome.', video:'', image:'photo-1551288049-bebda4e38f71'},
  {id:'gold-session', title:'Gold: sessions and volatility', category:'Gold trading', duration:'16:05', kind:'YouTube', description:'Explore how session overlap can influence XAU/USD volatility and why context matters.', video:'', image:'photo-1610375461246-83df859d849d'},
- {id:'journal', title:'Build a useful trading journal', category:'Trading process', duration:'11:21', kind:'YouTube', description:'Turn observations into a review habit with a simple, process-focused journal.', video:'', image:'photo-1460925895917-afdab827c52f'}
+ {id:'journal', title:'Build a useful trading journal', category:'Trading process', duration:'11:21', kind:'YouTube', description:'Turn observations into a review habit with a simple, process-focused journal.', video:'', image:'photo-1460925895917-afdab827c52f'},
+ ...[
+  'Q9xxS2uED2g','1G1liP9JQdU','H7N6jnJfkRM','hQcU-5-Nyrw',
+  'gnjiuWZ3xJE','aXMBPTVabi4','1Gfms_eUA_U','yFm8NnyFPh4'
+ ].map((videoId,index)=>({
+  id:`youtube-lesson-${String(index+1).padStart(2,'0')}`,
+  title:`Trading Lesson ${String(index+1).padStart(2,'0')}`,
+  title_ar:`درس تداول ${String(index+1).padStart(2,'0')}`,
+  category:'general',category_ar:'تعليم تداول عام',duration:'—',kind:'YouTube',
+  description:'Placeholder: review this video and replace this description with verified lesson details.',
+  description_ar:'نص مؤقت: راجع الفيديو واستبدل هذا الوصف بتفاصيل تعليمية تم التحقق منها.',
+  video:videoId,video_provider:'youtube' as const,video_id:videoId,
+  image:'photo-1611974789855-9c2a0a7236a3'
+ }))
 ];
 export type ArticleItem={category:string;category_ar?:string;title:string;title_ar?:string;date:string;description:string;description_ar?:string;body?:string;image:string};
 export const articles:ArticleItem[] = [

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidYoutubeVideoId, extractYoutubeVideoId } from '../src/lib/content.ts';
+import { isValidYoutubeVideoId, extractYoutubeVideoId, lessons } from '../src/lib/content.ts';
 
 test('YouTube embeds accept only standard 11-character video IDs', () => {
   assert.equal(isValidYoutubeVideoId('dQw4w9WgXcQ'), true);
@@ -21,4 +21,19 @@ test('YouTube URLs are normalized from supported official URL forms only', () =>
   assert.equal(extractYoutubeVideoId('http://youtube.com/watch?v=dQw4w9WgXcQ'), null);
   assert.equal(extractYoutubeVideoId('https://youtube.com.example/watch?v=dQw4w9WgXcQ'), null);
   assert.equal(extractYoutubeVideoId('https://www.youtube.com/watch?v=too-short'), null);
+});
+
+test('all eight supplied YouTube sources have the expected ID and neutral, bilingual library cards', () => {
+  const ids = ['Q9xxS2uED2g','1G1liP9JQdU','H7N6jnJfkRM','hQcU-5-Nyrw','gnjiuWZ3xJE','aXMBPTVabi4','1Gfms_eUA_U','yFm8NnyFPh4'];
+  const supplied = lessons.filter((lesson) => lesson.id.startsWith('youtube-lesson-'));
+  assert.equal(supplied.length, 8);
+  for (const [index, id] of ids.entries()) {
+    const lesson = supplied[index];
+    assert.ok(isValidYoutubeVideoId(id));
+    assert.equal(extractYoutubeVideoId(`https://youtu.be/${id}`), id);
+    assert.equal(lesson.video_id, id);
+    assert.equal(lesson.title, `Trading Lesson ${String(index + 1).padStart(2, '0')}`);
+    assert.ok(lesson.title_ar);
+    assert.equal(lesson.category, 'general');
+  }
 });

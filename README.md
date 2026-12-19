@@ -11,7 +11,8 @@ The application is configured to use Supabase Auth with cookie-backed sessions, 
 1. Create a Supabase organization/project in the region appropriate for your users. Save the database password in your password manager; it is not an application environment variable.
 2. In **Project Settings → API**, copy the Project URL and the publishable/anon client key. Only the client key belongs in `NEXT_PUBLIC_*`; RLS is the security boundary. Never put a `service_role` key in this app, a `NEXT_PUBLIC_*` variable, a browser bundle, or chat.
 3. In **SQL Editor**, open `supabase/schema.sql`, paste the complete file, and run it against the new project. The SQL creates the profile and content tables, auth-user profile trigger, explicit Data API grants, RLS policies, and the `is_admin()` helper. It is designed to be re-runnable; for an existing production database, take a backup and review changes before applying migrations.
-4. Confirm that RLS is enabled and policies exist for the application tables. The schema grants public/authenticated users only the table privileges needed for RLS-filtered reads; writes are restricted to authenticated users and administrator policies, except a user's own progress and saved-course rows. You can inspect the result in SQL Editor:
+4. To insert the eight user-supplied YouTube links into the database as published free lessons, run `supabase/seed-video-library.sql` after the schema. It is idempotent and uses clearly marked neutral bilingual placeholders because video metadata and embed permissions could not be verified in this workspace. Admins can edit the titles/descriptions/categories later in `/admin`.
+5. Confirm that RLS is enabled and policies exist for the application tables. The schema grants public/authenticated users only the table privileges needed for RLS-filtered reads; writes are restricted to authenticated users and administrator policies, except a user's own progress and saved-course rows. You can inspect the result in SQL Editor:
 
    ```sql
    select c.relname as table_name, c.relrowsecurity as rls_enabled
@@ -24,8 +25,8 @@ The application is configured to use Supabase Auth with cookie-backed sessions, 
    from pg_policies where schemaname = 'public'
    order by tablename, policyname;
    ```
-5. In **Authentication → Providers**,  enable Email/password. Configure email confirmation and a production SMTP provider before launching publicly; the default email sender may be unsuitable or rate-limited for production.
-6. In **Authentication → URL Configuration**, set the production Site URL and add allowed redirect URLs for:
+6. In **Authentication → Providers**,  enable Email/password. Configure email confirmation and a production SMTP provider before launching publicly; the default email sender may be unsuitable or rate-limited for production.
+7. In **Authentication → URL Configuration**, set the production Site URL and add allowed redirect URLs for:
    - `http://localhost:3000/auth/callback` for local development;
    - `https://YOUR_PRODUCTION_DOMAIN/auth/callback`;
    - each Vercel Preview callback URL you actually use (or a narrowly scoped Supabase-supported wildcard for this project's Vercel preview domain).
